@@ -1,6 +1,6 @@
-import { motion, useScroll, useTransform } from "framer-motion";
-import { useRef, useState, useCallback } from "react";
-import { Upload } from "lucide-react";
+import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
+import { useRef, useCallback } from "react";
+import { Clapperboard, Upload } from "lucide-react";
 
 const analysisSteps = [
   {
@@ -21,25 +21,29 @@ const analysisSteps = [
   },
 ];
 
-const VideoIntelligenceSection = () => {
+interface VideoIntelligenceSectionProps {
+  /** Open the dashboard and analyse this file. */
+  onAnalyze: (file: File) => void;
+  /** Open the dashboard and run the built-in demo scene. */
+  onDemo: () => void;
+}
+
+const VideoIntelligenceSection = ({ onAnalyze, onDemo }: VideoIntelligenceSectionProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [videoFile, setVideoFile] = useState<File | null>(null);
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
   
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end end"],
   });
 
-  const handleFileUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setVideoFile(file);
-      setIsAnalyzing(true);
-      // Simulate analysis delay
-      setTimeout(() => setIsAnalyzing(false), 2000);
-    }
-  }, []);
+  const handleFileUpload = useCallback(
+    (e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) onAnalyze(file);
+      e.target.value = "";
+    },
+    [onAnalyze],
+  );
 
   return (
     <section ref={containerRef} className="relative min-h-[300vh] bg-background">
@@ -55,9 +59,9 @@ const VideoIntelligenceSection = () => {
           </div>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2">
-              <div className={`w-1.5 h-1.5 rounded-full ${isAnalyzing ? 'bg-warning animate-pulse' : 'bg-success'}`} />
+              <div className={`w-1.5 h-1.5 rounded-full bg-success`} />
               <p className="text-foreground-subtle text-xs">
-                {isAnalyzing ? 'PROCESSING' : 'READY'}
+                READY
               </p>
             </div>
           </div>
@@ -82,28 +86,17 @@ const VideoIntelligenceSection = () => {
             </div>
             
             <div className="flex-1 bg-background-surface border border-border-subtle flex items-center justify-center relative overflow-hidden">
-              {videoFile ? (
-                <video
-                  src={URL.createObjectURL(videoFile)}
-                  className="w-full h-full object-contain"
-                  autoPlay
-                  loop
-                  muted
-                />
-              ) : (
-                <div className="text-center">
-                  <div className="w-16 h-16 mx-auto mb-4 border border-border-subtle flex items-center justify-center">
-                    <Upload className="w-6 h-6 text-foreground-subtle" />
-                  </div>
-                  <p className="text-foreground-subtle text-sm">
-                    Upload surveillance footage
-                  </p>
-                  <p className="text-foreground-subtle text-xs mt-1 opacity-60">
-                    MP4, WebM, or MOV
-                  </p>
+              <label className="text-center cursor-pointer p-8">
+                <div className="w-16 h-16 mx-auto mb-4 border border-border-subtle flex items-center justify-center">
+                  <Upload className="w-6 h-6 text-foreground-subtle" />
                 </div>
-              )}
-              
+                <p className="text-foreground-subtle text-sm">Upload surveillance footage to analyse it</p>
+                <p className="text-foreground-subtle text-xs mt-1 opacity-60">
+                  MP4 or WebM. Processed in your browser; the video is never uploaded.
+                </p>
+                <input type="file" accept="video/*" onChange={handleFileUpload} className="hidden" />
+              </label>
+
               {/* Grid overlay */}
               <div className="absolute inset-0 grid-overlay opacity-10 pointer-events-none" />
             </div>
@@ -112,34 +105,24 @@ const VideoIntelligenceSection = () => {
           {/* Right: Analyzed Feed */}
           <div className="flex-1 p-6 flex flex-col">
             <div className="flex items-center justify-between mb-4">
-              <p className="text-system-label">ANALYZED FEED</p>
-              <div className="flex items-center gap-2">
-                <div className="w-1.5 h-1.5 rounded-full bg-primary" />
-                <span className="text-xs text-primary">LIVE</span>
-              </div>
+              <p className="text-system-label">DEMO SCENE</p>
             </div>
             
             <div className="flex-1 bg-background-surface border border-border-subtle relative overflow-hidden">
-              {videoFile ? (
-                <>
-                  <video
-                    src={URL.createObjectURL(videoFile)}
-                    className="w-full h-full object-contain"
-                    autoPlay
-                    loop
-                    muted
-                  />
-                  {/* Detection overlays */}
-                  <DetectionOverlays isAnalyzing={isAnalyzing} />
-                </>
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <p className="text-foreground-subtle text-sm">
-                    Awaiting input stream
-                  </p>
-                </div>
-              )}
-              
+              <div className="w-full h-full flex flex-col items-center justify-center gap-4 p-8 text-center">
+                <p className="text-foreground-subtle text-sm">
+                  No footage to hand? Watch three drones fly a scripted scene: one passes by, one loiters, one
+                  enters the restricted zone.
+                </p>
+                <button
+                  onClick={onDemo}
+                  className="flex items-center gap-2 px-4 py-2 bg-background-elevated border border-border-subtle text-sm text-foreground-muted hover:text-foreground transition-colors"
+                >
+                  <Clapperboard className="w-4 h-4" />
+                  Run the demo
+                </button>
+              </div>
+
               {/* Scanline effect */}
               <div className="absolute inset-0 pointer-events-none overflow-hidden">
                 <motion.div
@@ -171,91 +154,10 @@ const VideoIntelligenceSection = () => {
   );
 };
 
-interface DetectionOverlaysProps {
-  isAnalyzing: boolean;
-}
-
-const DetectionOverlays = ({ isAnalyzing }: DetectionOverlaysProps) => {
-  if (isAnalyzing) return null;
-
-  const detections = [
-    { x: 25, y: 30, w: 15, h: 12, label: "UAV-01", confidence: 94, threat: "MEDIUM" },
-    { x: 60, y: 45, w: 12, h: 10, label: "UAV-02", confidence: 87, threat: "LOW" },
-    { x: 40, y: 65, w: 18, h: 14, label: "UAV-03", confidence: 91, threat: "HIGH" },
-  ];
-
-  return (
-    <div className="absolute inset-0 pointer-events-none">
-      {detections.map((det, i) => (
-        <motion.div
-          key={i}
-          className="absolute"
-          style={{
-            left: `${det.x}%`,
-            top: `${det.y}%`,
-            width: `${det.w}%`,
-            height: `${det.h}%`,
-          }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: i * 0.3 + 0.5 }}
-        >
-          {/* Bounding box */}
-          <div 
-            className={`absolute inset-0 border ${
-              det.threat === 'HIGH' 
-                ? 'border-destructive' 
-                : det.threat === 'MEDIUM' 
-                  ? 'border-warning' 
-                  : 'border-primary'
-            }`}
-          />
-          
-          {/* Corner markers */}
-          <div className={`absolute -top-0.5 -left-0.5 w-2 h-2 border-t border-l ${
-            det.threat === 'HIGH' 
-              ? 'border-destructive' 
-              : det.threat === 'MEDIUM' 
-                ? 'border-warning' 
-                : 'border-primary'
-          }`} />
-          <div className={`absolute -top-0.5 -right-0.5 w-2 h-2 border-t border-r ${
-            det.threat === 'HIGH' 
-              ? 'border-destructive' 
-              : det.threat === 'MEDIUM' 
-                ? 'border-warning' 
-                : 'border-primary'
-          }`} />
-          <div className={`absolute -bottom-0.5 -left-0.5 w-2 h-2 border-b border-l ${
-            det.threat === 'HIGH' 
-              ? 'border-destructive' 
-              : det.threat === 'MEDIUM' 
-                ? 'border-warning' 
-                : 'border-primary'
-          }`} />
-          <div className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 border-b border-r ${
-            det.threat === 'HIGH' 
-              ? 'border-destructive' 
-              : det.threat === 'MEDIUM' 
-                ? 'border-warning' 
-                : 'border-primary'
-          }`} />
-          
-          {/* Label */}
-          <div className="absolute -top-6 left-0 flex items-center gap-2">
-            <span className="text-[10px] text-foreground font-medium">{det.label}</span>
-            <span className="text-[9px] text-foreground-muted">{det.confidence}%</span>
-          </div>
-        </motion.div>
-      ))}
-    </div>
-  );
-};
-
 interface AnalysisStepProps {
   step: { title: string; description: string };
   index: number;
-  scrollProgress: any;
+  scrollProgress: MotionValue<number>;
 }
 
 const AnalysisStep = ({ step, index, scrollProgress }: AnalysisStepProps) => {

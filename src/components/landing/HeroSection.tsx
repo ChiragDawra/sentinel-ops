@@ -1,4 +1,4 @@
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { useRef } from "react";
 import RadarLogo from "./RadarLogo";
 
@@ -108,7 +108,7 @@ const HeroSection = () => {
 interface NarrativeLineProps {
   text: string;
   index: number;
-  scrollProgress: any;
+  scrollProgress: MotionValue<number>;
 }
 
 const NarrativeLine = ({ text, index, scrollProgress }: NarrativeLineProps) => {

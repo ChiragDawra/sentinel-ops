@@ -10,6 +10,7 @@ import DashboardAlerts from "@/components/dashboard/DashboardAlerts";
 import DashboardAnalytics from "@/components/dashboard/DashboardAnalytics";
 import DashboardHistory from "@/components/dashboard/DashboardHistory";
 import DashboardSettings from "@/components/dashboard/DashboardSettings";
+import { runtime } from "@/runtime/runtime";
 
 const Index = () => {
   const [view, setView] = useState<"landing" | "dashboard">("landing");
@@ -17,6 +18,12 @@ const Index = () => {
 
   const handleStart = () => {
     setView("dashboard");
+  };
+
+  const openVideo = (start: () => Promise<void>) => {
+    setView("dashboard");
+    setActiveSection("video");
+    void start();
   };
 
   const renderDashboardContent = () => {
@@ -32,7 +39,7 @@ const Index = () => {
       case "settings":
         return <DashboardSettings />;
       default:
-        return <DashboardOverview />;
+        return <DashboardOverview onNavigate={setActiveSection} />;
     }
   };
 
@@ -48,7 +55,10 @@ const Index = () => {
           className="bg-background"
         >
           <HeroSection />
-          <VideoIntelligenceSection />
+          <VideoIntelligenceSection
+            onAnalyze={(file) => openVideo(() => runtime.loadFile(file))}
+            onDemo={() => openVideo(() => runtime.startDemo())}
+          />
           <CTASection onStart={handleStart} />
         </motion.div>
       ) : (
